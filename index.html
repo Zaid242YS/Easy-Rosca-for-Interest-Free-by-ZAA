@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Trust & Unity ROSCA — Collective Adherence App</title>
+  <style>
+    :root{
+      --bg:#071a2b;          /* dark blue */
+      --panel:#0b2640;       /* dark blue panel */
+      --panel2:#0e3153;
+      --text:#eaf2ff;        /* white-ish */
+      --muted:#b9d2ff;
+      --line:rgba(255,255,255,.12);
+      --good:#34d399;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+      --focus:#93c5fd;
+      --shadow: 0 14px 40px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+
+    *{box-sizing:border-box}
+    html{height:100%;}
+    body{
+      margin:0;
+      min-height:100%;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 10% 0%, rgba(147,197,253,.18), transparent 60%),
+                  radial-gradient(900px 500px at 100% 20%, rgba(59,130,246,.14), transparent 55%),
+                  linear-gradient(180deg, #061426, var(--bg));
+      color:var(--text);
+      overflow-x:hidden;
+      /* Improve touch handling on mobile */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Layout */
+    .app{
+      display:flex;
+      min-height:100vh;
+      gap:14px;
+      padding:14px;
+      align-items: flex-start;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      width:320px;
+      max-width:30vw;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+      position:sticky;
+      top:14px;
+      height: calc(100vh - 28px);
+      overflow-y:auto;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 10px 12px;
+      border-bottom:1px solid var(--line);
+      margin-bottom:12px;
+      flex-shrink: 0;
+    }
+    .logo{
+      width:42px;height:42px;border-radius:12px;
+      background: linear-gradient(135deg, rgba(147,197,253,.95), rgba(37,99,235,.5));
+      box-shadow: 0 10px 22px rgba(0,0,0,.25);
+      display:grid;place-items:center;
+      font-weight:800;color:#05203b;
+    }
+    .brand h1{
+      font-size:14px;margin:0;line-height:1.1;
+      letter-spacing:.2px;
+    }
+    .brand p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+    .nav{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-top:10px;
+      flex-grow: 1;
+    }
+    .tabBtn{
+      width:100%;
+      text-align:left;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--text);
+      padding:10px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      transition: transform .05s ease, border-color .2s ease, background .2s ease;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      /* Ensure buttons don't trap text selection elsewhere but are clickable */
+      user-select:none; 
+      -webkit-user-select:none;
+    }
+    .tabBtn:hover{background: rgba(255,255,255,.07); border-color: rgba(147,197,253,.35)}
+    .tabBtn:active{transform: translateY(1px)}
+    .tabBtn[aria-selected="true"]{
+      background: linear-gradient(180deg, rgba(147,197,253,.20), rgba(255,255,255,.06));
+      border-color: rgba(147,197,253,.55);
+    }
+    .tabLeft{
+      display:flex; align-items:center; gap:10px; min-width:0;
+    }
+    .pill{
+      font-size:11px;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .tabTitle{
+      font-weight:650;
+      font-size:13px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .sidebarFooter{
+      margin-top:12px;
+      padding-top:12px;
+      border-top:1px solid var(--line);
+      display:grid;
+      gap:10px;
+      flex-shrink: 0;
+    }
+
+    /* Main */
+    .main{
+      flex:1;
+      min-width:0;
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      /* IMPORTANT: Removed overflow:hidden to allow mobile scrolling */
+      display: flex;
+      flex-direction: column;
+    }
+    .header{
+      padding:14px 16px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .header h2{margin:0;font-size:16px;letter-spacing:.2px}
+    .sub{margin:6px 0 0;color:var(--muted);font-size:12.5px;max-width:900px;line-height:1.35}
+    .headerRight{
+      display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end;
+    }
+    .btn{
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.14);
+      color:var(--text);
+      padding:9px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:650;
+      font-size:12px;
+      transition: background .2s ease, border-color .2s ease, transform .05s ease;
+      user-select:none;
+      -webkit-user-select:none;
+    }
+    .btn:hover{background: rgba(255,255,255,.08); border-color: rgba(147,197,253,.40)}
+    .btn:active{transform: translateY(1px)}
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(59,130,246,.35), rgba(255,255,255,.06));
+      border-color: rgba(147,197,253,.55);
+    }
+    .btn.danger{
+      background: rgba(251,113,133,.14);
+      border-color: rgba(251,113,133,.35);
+    }
+    .content{
+      padding:16px;
+      /* Ensure content flows */
+      flex: 1; 
+    }
+
+    /* Cards & forms */
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+      align-items:start;
+    }
+    .card{
+      background: rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: 16px;
+      padding:14px;
+    }
+    .card h3{margin:0 0 8px;font-size:14px}
+    .card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    
+    /* INPUT FIXES FOR IPHONE */
+    input, select, textarea{
+      width:100%;
+      background: rgba(6, 20, 38, .6);
+      border:1px solid rgba(255,255,255,.14);
+      color:var(--text);
+      border-radius:12px;
+      padding:12px 10px; /* slightly larger tap area */
+      outline:none;
+      font-size:16px; /* Prevents auto-zoom on iPhone */
+      appearance: none;
+      -webkit-appearance: none; /* Normalize styling */
+      user-select: text; 
+      -webkit-user-select: text; /* Allow selection */
+    }
+    /* Re-add dropdown arrow for selects since we removed appearance */
+    select {
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9d2ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 16px;
+      padding-right: 30px;
+    }
+
+    textarea{min-height:92px; resize:vertical}
+    input:focus,select:focus,textarea:focus{border-color: rgba(147,197,253,.65); box-shadow: 0 0 0 3px rgba(147,197,253,.16)}
+
+    .inline{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .hint{
+      margin-top:10px;
+      font-size:12px;
+      color: rgba(185,210,255,.92);
+      border-left:3px solid rgba(147,197,253,.45);
+      padding:8px 10px;
+      background: rgba(147,197,253,.08);
+      border-radius:12px;
+    }
+
+    .kpi{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+      margin-top:10px;
+    }
+    .kpi .tile{
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+    }
+    .tile .big{font-size:18px;font-weight:800}
+    .tile .small{font-size:12px;color:var(--muted);margin-top:3px}
+    .bar{
+      height:10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.10);
+      overflow:hidden;
+      margin-top:8px;
+    }
+    .bar > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(52,211,153,.95), rgba(147,197,253,.95));
+    }
+
+    /* Tables */
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      margin-top:10px;
+      overflow:hidden;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+    }
+    th,td{
+      text-align:left;
+      padding:10px 10px;
+      font-size:12.5px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      vertical-align:top;
+    }
+    th{
+      color: rgba(234,242,255,.92);
+      background: rgba(255,255,255,.05);
+      font-weight:750;
+    }
+    tr:last-child td{border-bottom:none}
+    .tag{
+      display:inline-block;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      font-size:11px;
+      color:var(--muted);
+      margin-right:6px;
+      margin-top:4px;
+      background: rgba(255,255,255,.03);
+    }
+    .status{
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      font-weight:700;
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      white-space:nowrap;
+    }
+    .dot{width:8px;height:8px;border-radius:50%}
+    .good{background:rgba(52,211,153,.16); border-color:rgba(52,211,153,.35)}
+    .good .dot{background:var(--good)}
+    .warn{background:rgba(251,191,36,.14); border-color:rgba(251,191,36,.34)}
+    .warn .dot{background:var(--warn)}
+    .bad{background:rgba(251,113,133,.14); border-color:rgba(251,113,133,.34)}
+    .bad .dot{background:var(--bad)}
+
+    .twoCol{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top:10px;
+    }
+
+    /* Mobile / responsive */
+    .mobileTop{
+      display:none;
+      position:sticky;
+      top:0;
+      z-index:50;
+      padding:12px 14px;
+      gap:10px;
+      align-items:center;
+      background: rgba(7,26,43,.92);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    .hamburger{
+      width:42px;height:42px;border-radius:12px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      cursor:pointer;
+      display:grid;place-items:center;
+      font-weight:900;
+    }
+    .mobileTitle{
+      min-width:0;
+    }
+    .mobileTitle .t1{font-weight:850; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .mobileTitle .t2{font-size:11.5px;color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+    .drawerOverlay{
+      display:none;
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,.45);
+      z-index:60;
+    }
+    .drawer{
+      display:none;
+      position:fixed;
+      top:0; left:0;
+      width:min(92vw, 360px);
+      height:100vh;
+      z-index:70;
+      background: rgba(7,26,43,.98);
+      border-right:1px solid var(--line);
+      padding:14px;
+      overflow-y:auto;
+    }
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+      .sidebar{display:none}
+      .app{
+        padding:0; 
+        flex-direction: column;
+        display: block; /* Let body handle flow */
+      }
+      .main{
+        border-radius:0; 
+        min-height:auto; 
+        border:none; 
+        box-shadow:none;
+      }
+      .mobileTop{display:flex}
+      .content{padding:14px; padding-bottom: 80px;} /* Extra padding for bottom reachability */
+    }
+
+    /* Small helpers */
+    .muted{color:var(--muted)}
+    .hr{height:1px;background:var(--line);margin:12px 0}
+    .small{font-size:12px}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+    .toast{
+      position:fixed;
+      right:14px; bottom:14px;
+      max-width:min(520px, calc(100vw - 28px));
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(7,26,43,.92);
+      box-shadow: var(--shadow);
+      display:none;
+      z-index:90;
+      font-size:12.5px;
+      color:var(--text);
+    }
+    .toast strong{font-weight:850}
+    .sr{position:absolute;left:-9999px}
+  </style>
+</head>
+
+<body>
+  <!-- Mobile top bar -->
+  <div class="mobileTop" id="mobileTop">
+    <button class="hamburger" id="openDrawer" aria-label="Open menu">☰</button>
+    <div class="mobileTitle">
+      <div class="t1" id="mobileH1">Trust & Unity ROSCA</div>
+      <div class="t2" id="mobileH2">Adherence system for high-trust collective investing</div>
+    </div>
+  </div>
+
+  <!-- Mobile drawer -->
+  <div class="drawerOverlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="drawer">
+    <div class="brand" style="margin-bottom:10px;">
+      <div class="logo">TU</div>
+      <div>
+        <h1>Trust & Unity ROSCA</h1>
+        <p>State-of-the-art trust methods (offline-capable demo)</p>
+      </div>
+    </div>
+    <div class="nav" id="drawerNav"></div>
+    <div class="sidebarFooter">
+      <button class="btn primary" onclick="openHelp()">Quick Start</button>
+      <button class="btn" onclick="exportData()">Export JSON</button>
+      <button class="btn" onclick="importData()">Import JSON</button>
+      <button class="btn danger" onclick="resetDemo()">Reset Demo</button>
+      <div class="small muted">Tip: This demo stores data in your browser (localStorage). For real deployments, connect to a secure backend + KYC/verification + audit storage.</div>
+    </div>
+  </aside>
+
+  <div class="app">
+    <!-- Desktop sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">TU</div>
+        <div>
+          <h1>Trust & Unity ROSCA</h1>
+          <p>Adherence & governance app for ROSCA collectives (USA)</p>
+        </div>
+      </div>
+
+      <div class="nav" id="nav"></div>
+
+      <div class="sidebarFooter">
+        <button class="btn primary" onclick="openHelp()">Quick Start</button>
+        <div class="inline">
+          <button class="btn" onclick="exportData()">Export JSON</button>
+          <button class="btn" onclick="importData()">Import JSON</button>
+        </div>
+        <button class="btn danger" onclick="resetDemo()">Reset Demo</button>
+        <div class="small muted">
+          <div><span class="tag">Trust-by-design</span><span class="tag">Transparency</span><span class="tag">Conflict protocol</span></div>
+          <div style="margin-top:8px">Built for: groups with a history of mistrust. Focus: unity, clarity, accountability, fairness.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main panel -->
+    <main class="main" role="main">
+      <div class="header">
+        <div>
+          <h2 id="pageTitle">Welcome</h2>
+          <div class="sub" id="pageSub">Choose a module from the left menu. Everything is designed to reduce ambiguity (a core driver of mistrust).</div>
+        </div>
+        <div class="headerRight">
+          <button class="btn" onclick="seedDemo()">Load Demo Data</button>
+          <button class="btn" onclick="runIntegrityCheck()">Integrity Check</button>
+          <button class="btn primary" onclick="openHelp()">How to Use</button>
+        </div>
+      </div>
+
+      <div class="content" id="view"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   TRUST & UNITY ROSCA — Single-file demo
+   - All data stored in localStorage for demo purposes.
+   - Replace with secure backend for production.
+   ========================================================= */
+
+const KEY = "tu_rosca_v1";
+const nowISO = () => new Date().toISOString();
+
+const DEFAULT = {
+  org: {
+    name: "Your ROSCA Collective (USA)",
+    cycleName: "Monthly Cycle",
+    contributionAmount: 200,
+    currency: "USD",
+    payoutRule: "Rotation + consent-based adjustments",
+    riskDisclosureAcceptedBy: [],
+    createdAt: nowISO()
+  },
+  members: [], // {id,name,role,joinedAt,phone,email,verifiedLevel,notes}
+  contributions: [], // {id,memberId,cycle,amount,dateISO,method,receiptNote,status}
+  decisions: [], // {id,dateISO,title,proposalText,decisionType,consentStatus,notes,attachments}
+  conflicts: [], // {id,dateISO,partyA,partyB,issue,stage,status,agreement}
+  checkins: [], // {id,dateISO,memberId,kind,score,notes} kind: "pledge"|"meeting"|"service"|"repair"
+  feedback: [], // {id,dateISO,memberIdOrAnon,topic,signalType,severity,details,anon}
+  documents: {
+    charter: "",
+    rolesPolicy: "",
+    sanctionsPolicy: "",
+    privacyPolicy: "",
+    disputeProtocol: ""
+  },
+  settings: {
+    trustWeights: { payments: 40, participation: 25, transparency: 20, peer: 15 },
+    thresholds: { good: 75, warn: 55 },
+    cycles: 12
+  },
+  audit: [] // {id,dateISO,actor,action,detailsHash}
+};
+
+function uid(prefix="id"){
+  return prefix + "_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+}
+
+function load(){
+  const raw = localStorage.getItem(KEY);
+  if(!raw){ save(DEFAULT); return structuredClone(DEFAULT); }
+  try{
+    const obj = JSON.parse(raw);
+    return mergeDefaults(obj, DEFAULT);
+  } catch(e){
+    save(DEFAULT);
+    return structuredClone(DEFAULT);
+  }
+}
+function save(state){
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+function mergeDefaults(obj, def){
+  // shallow-ish merge for nested structures we know
+  const out = structuredClone(def);
+  Object.assign(out, obj || {});
+  out.org = Object.assign(structuredClone(def.org), obj?.org || {});
+  out.documents = Object.assign(structuredClone(def.documents), obj?.documents || {});
+  out.settings = Object.assign(structuredClone(def.settings), obj?.settings || {});
+  out.settings.trustWeights = Object.assign(structuredClone(def.settings.trustWeights), obj?.settings?.trustWeights || {});
+  out.settings.thresholds = Object.assign(structuredClone(def.settings.thresholds), obj?.settings?.thresholds || {});
+  out.members = Array.isArray(obj?.members) ? obj.members : def.members;
+  out.contributions = Array.isArray(obj?.contributions) ? obj.contributions : def.contributions;
+  out.decisions = Array.isArray(obj?.decisions) ? obj.decisions : def.decisions;
+  out.conflicts = Array.isArray(obj?.conflicts) ? obj.conflicts : def.conflicts;
+  out.checkins = Array.isArray(obj?.checkins) ? obj.checkins : def.checkins;
+  out.feedback = Array.isArray(obj?.feedback) ? obj.feedback : def.feedback;
+  out.audit = Array.isArray(obj?.audit) ? obj.audit : def.audit;
+  return out;
+}
+
+let state = load();
+
+/* -------------------------
+   Navigation + routing
+-------------------------- */
+const PAGES = [
+  { id:"welcome", title:"Welcome", pill:"Start", render:renderWelcome },
+  { id:"onboarding", title:"Onboarding & Verification", pill:"Clarity", render:renderOnboarding },
+  { id:"charter", title:"Trust Charter & Bylaws", pill:"Rules", render:renderCharter },
+  { id:"ledger", title:"Transparent Ledger", pill:"Money", render:renderLedger },
+  { id:"decisions", title:"Decision Log", pill:"Governance", render:renderDecisions },
+  { id:"trust", title:"Trust Dashboard", pill:"Signals", render:renderTrust },
+  { id:"unity", title:"Unity Practices", pill:"Culture", render:renderUnity },
+  { id:"conflict", title:"Conflict & Repair Protocol", pill:"Repair", render:renderConflict },
+  { id:"feedback", title:"Anonymous Feedback", pill:"Safety", render:renderFeedback },
+  { id:"tools", title:"Export / Audit Tools", pill:"Ops", render:renderTools }
+];
+
+let currentPage = "welcome";
+
+function mountNav(){
+  const nav = document.getElementById("nav");
+  const drawerNav = document.getElementById("drawerNav");
+  nav.innerHTML = "";
+  drawerNav.innerHTML = "";
+  for(const p of PAGES){
+    nav.appendChild(makeTabButton(p, false));
+    drawerNav.appendChild(makeTabButton(p, true));
+  }
+  updateSelected();
+}
+function makeTabButton(p, isDrawer){
+  const btn = document.createElement("button");
+  btn.className = "tabBtn";
+  btn.setAttribute("aria-selected", "false");
+  btn.onclick = () => {
+    go(p.id);
+    if(isDrawer) closeDrawer();
+  };
+  btn.innerHTML = `
+    <span class="tabLeft">
+      <span class="pill">${escapeHtml(p.pill)}</span>
+      <span class="tabTitle">${escapeHtml(p.title)}</span>
+    </span>
+    <span class="muted" style="font-size:12px;">›</span>
+  `;
+  btn.dataset.pageId = p.id;
+  return btn;
+}
+function updateSelected(){
+  document.querySelectorAll(".tabBtn").forEach(b=>{
+    const sel = b.dataset.pageId === currentPage;
+    b.setAttribute("aria-selected", sel ? "true" : "false");
+  });
+}
+function go(pageId){
+  const p = PAGES.find(x=>x.id===pageId) || PAGES[0];
+  currentPage = p.id;
+  updateSelected();
+  setHeader(p.title, getSub(p.id));
+  const view = document.getElementById("view");
+  view.innerHTML = "";
+  p.render(view);
+  // mobile titles
+  document.getElementById("mobileH1").textContent = "Trust & Unity ROSCA";
+  document.getElementById("mobileH2").textContent = p.title;
+  // Scroll to top
+  window.scrollTo(0,0);
+}
+function setHeader(title, sub){
+  document.getElementById("pageTitle").textContent = title;
+  document.getElementById("pageSub").textContent = sub;
+}
+function getSub(id){
+  const map = {
+    welcome: "A mistrust-proof ROSCA needs clarity, transparency, fairness, and a repair path. This app enforces those habits.",
+    onboarding: "Reduce ambiguity early: identity, expectations, commitments, and shared language for fairness.",
+    charter: "A short, clear charter everyone signs. One source of truth prevents “he said / she said.”",
+    ledger: "Transparent contributions + receipts + statuses. Trust rises when money facts are visible and consistent.",
+    decisions: "Every change is logged: proposals, consent, objections, and final decisions.",
+    trust: "Trust is measured as signals (not vibes): payments, participation, transparency, and peer confirmations.",
+    unity: "Unity is built with repeated rituals: check-ins, service rotation, and mutual aid—documented and visible.",
+    conflict: "Disputes are handled with a staged protocol: pause → hear → verify → repair → agreement → follow-up.",
+    feedback: "Anonymous reporting prevents silent resentment. Small issues get surfaced before they explode.",
+    tools: "Export, audit trail, and integrity checks—because accountability is love, not suspicion."
+  };
+  return map[id] || "";
+}
+
+/* -------------------------
+   Trust scoring (signals-based)
+-------------------------- */
+function calcTrustForMember(memberId){
+  const m = state.members.find(x=>x.id===memberId);
+  if(!m) return {score:0, breakdown:{}, status:"bad"};
+
+  const w = state.settings.trustWeights;
+  const cycles = state.settings.cycles;
+
+  // Payments (on-time / completed vs expected)
+  const expected = cycles; // simplistic: 1 payment per cycle expected
+  const paid = state.contributions.filter(c=>c.memberId===memberId && c.status==="completed").length;
+  const late = state.contributions.filter(c=>c.memberId===memberId && c.status==="late").length;
+  let paymentScore = 0;
+  if(expected > 0){
+    paymentScore = Math.min(100, Math.round((paid / expected) * 100));
+    // penalty for late flags
+    paymentScore = Math.max(0, paymentScore - late * 6);
+  }
+
+  // Participation (meetings/service/pledges)
+  const checks = state.checkins.filter(x=>x.memberId===memberId);
+  const participationRaw = checks.reduce((acc, x)=> acc + (Number(x.score)||0), 0);
+  // normalize: assume 8 meaningful check-ins per year gives ~100
+  let participationScore = Math.min(100, Math.round((participationRaw / (8*10)) * 100)); // score is 0-10 each
+
+  // Transparency (verification + notes + receipts)
+  const ver = m.verifiedLevel || 0; // 0-3
+  const receipts = state.contributions.filter(c=>c.memberId===memberId && (c.receiptNote||"").trim().length>0).length;
+  const transparencyScore = Math.min(100, Math.round((ver/3)*70 + Math.min(30, receipts*3)));
+
+  // Peer confirmations (endorsements via feedback "positive")
+  const peers = state.feedback.filter(f=>!f.anon && f.signalType==="positive" && f.memberIdOrAnon===memberId).length;
+  const peerScore = Math.min(100, peers*12);
+
+  const score =
+    Math.round(
+      (paymentScore * (w.payments/100)) +
+      (participationScore * (w.participation/100)) +
+      (transparencyScore * (w.transparency/100)) +
+      (peerScore * (w.peer/100))
+    );
+
+  const status = score >= state.settings.thresholds.good ? "good"
+               : score >= state.settings.thresholds.warn ? "warn"
+               : "bad";
+
+  return { score, status, breakdown: { paymentScore, participationScore, transparencyScore, peerScore } };
+}
+
+function groupTrustIndex(){
+  if(state.members.length===0) return {index:0, status:"bad"};
+  const scores = state.members.map(m=>calcTrustForMember(m.id).score);
+  const avg = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+  const status = avg >= state.settings.thresholds.good ? "good"
+               : avg >= state.settings.thresholds.warn ? "warn" : "bad";
+  return { index: avg, status };
+}
+
+/* -------------------------
+   Audit & integrity
+-------------------------- */
+function audit(action, details={}, actor="system"){
+  state.audit.push({
+    id: uid("audit"),
+    dateISO: nowISO(),
+    actor,
+    action,
+    detailsHash: hash(JSON.stringify(details)).slice(0,12)
+  });
+  save(state);
+}
+function hash(str){
+  // lightweight deterministic hash (not cryptographic)
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){
+    h ^= str.charCodeAt(i);
+    h += (h<<1) + (h<<4) + (h<<7) + (h<<8) + (h<<24);
+  }
+  return ("00000000" + (h>>>0).toString(16)).slice(-8) + ("00000000" + (str.length>>>0).toString(16)).slice(-8);
+}
+function runIntegrityCheck(){
+  const issues = [];
+
+  // money sanity
+  for(const c of state.contributions){
+    if(!c.memberId || !state.members.some(m=>m.id===c.memberId)) issues.push(`Contribution ${c.id} has invalid memberId.`);
+    if(Number(c.amount) <= 0) issues.push(`Contribution ${c.id} has non-positive amount.`);
+    if(!c.dateISO) issues.push(`Contribution ${c.id} is missing date.`);
+  }
+
+  // decision completeness
+  for(const d of state.decisions){
+    if(!d.title || !d.proposalText) issues.push(`Decision ${d.id} is missing title or proposal text.`);
+    if(!d.decisionType) issues.push(`Decision ${d.id} missing decision type.`);
+  }
+
+  // conflict protocol fields
+  for(const x of state.conflicts){
+    if(!x.issue) issues.push(`Conflict ${x.id} missing issue description.`);
+    if(!x.stage) issues.push(`Conflict ${x.id} missing stage.`);
+  }
+
+  if(issues.length===0){
+    toast("Integrity Check", "No structural issues found. (This does not replace a real audit.)", "good");
+  } else {
+    toast("Integrity Check", `Found ${issues.length} issue(s). Open “Export / Audit Tools” to review details.`, "warn");
+    state._lastIntegrityIssues = issues;
+    save(state);
+  }
+  audit("integrity_check", {issuesCount: issues.length});
+}
+
+/* -------------------------
+   Rendering helpers
+-------------------------- */
+function el(tag, attrs={}, children=[]){
+  const n = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){
+    if(k==="class") n.className = v;
+    else if(k==="html") n.innerHTML = v;
+    else if(k.startsWith("on") && typeof v==="function") n.addEventListener(k.slice(2).toLowerCase(), v);
+    else n.setAttribute(k, v);
+  }
+  for(const c of children) n.appendChild(c);
+  return n;
+}
+function escapeHtml(s){
+  return String(s||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+}
+function fmtDate(iso){
+  try{
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, {year:"numeric", month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit"});
+  }catch(e){ return iso || ""; }
+}
+function money(n){
+  const amt = Number(n||0);
+  return new Intl.NumberFormat(undefined, {style:"currency", currency: state.org.currency || "USD"}).format(amt);
+}
+function statusBadge(kind){
+  const cls = kind==="good" ? "status good" : kind==="warn" ? "status warn" : "status bad";
+  const label = kind==="good" ? "Healthy" : kind==="warn" ? "Watch" : "Risk";
+  return `<span class="${cls}"><span class="dot"></span>${label}</span>`;
+}
+function toast(title, msg, kind="good"){
+  const t = document.getElementById("toast");
+  t.style.display = "block";
+  t.innerHTML = `<strong>${escapeHtml(title)}:</strong> ${escapeHtml(msg)} ${statusBadge(kind)}`;
+  setTimeout(()=>{ t.style.display="none"; }, 4200);
+}
+
+/* -------------------------
+   Page: Welcome
+-------------------------- */
+function renderWelcome(root){
+  const gt = groupTrustIndex();
+  const totalFunds = state.contributions
+    .filter(c=>c.status==="completed")
+    .reduce((a,c)=>a+Number(c.amount||0),0);
+
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"What makes mistrust decrease? (State-of-the-art, practical)"}),
+      el("p",{html:
+        `This app uses <b>trust signals</b> that reduce ambiguity and prevent “story wars.” It focuses on:
+         <span class="tag">one source of truth</span>
+         <span class="tag">transparent money facts</span>
+         <span class="tag">shared rules</span>
+         <span class="tag">consent-based decisions</span>
+         <span class="tag">repair protocol</span>
+         <span class="tag">anonymous feedback</span>.`
+      }),
+      el("div",{class:"kpi"},[
+        kpiTile("Group Trust Index", `${gt.index}/100`, `Overall signal-based trust level`, gt.status),
+        kpiTile("Members", `${state.members.length}`, `Count currently in the collective`, "good"),
+        kpiTile("Completed Funds", money(totalFunds), `Total contributions marked completed`, "good")
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Design principle:</b> mistrust grows in fog. This app replaces fog with simple records:
+         who agreed, what was paid, what was decided, what happens when a conflict appears.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Start Here (10 minutes)"}),
+      el("p",{html:
+        `1) Add members<br/>
+         2) Generate a Trust Charter<br/>
+         3) Log the first decision (how payouts work)<br/>
+         4) Record contributions<br/>
+         5) Enable anonymous feedback`
+      }),
+      el("div",{class:"hr"}),
+      el("button",{class:"btn primary", onclick:()=>go("onboarding"), html:"Go to Onboarding →"}),
+      el("div",{class:"inline", style:"margin-top:10px;"},[
+        el("button",{class:"btn", onclick:seedDemo, html:"Load Demo Data"}),
+        el("button",{class:"btn", onclick:()=>go("charter"), html:"Open Charter"}),
+      ]),
+      el("div",{class:"small muted", style:"margin-top:10px;" ,html:
+        `For production: connect to secure storage, add identity verification, role-based permissions, and a read-only audit log.`})
+    ])
+  ]));
+}
+function kpiTile(label, value, note, status){
+  const tile = document.createElement("div");
+  tile.className = "tile";
+  const badge = statusBadge(status);
+  tile.innerHTML = `
+    <div class="small muted">${escapeHtml(label)} ${badge}</div>
+    <div class="big">${escapeHtml(value)}</div>
+    <div class="small muted">${escapeHtml(note)}</div>
+    <div class="bar"><div style="width:${status==="good"? "92" : status==="warn"? "62" : "38"}%"></div></div>
+  `;
+  return tile;
+}
+
+/* -------------------------
+   Page: Onboarding & Verification
+-------------------------- */
+function renderOnboarding(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Member Intake (reduce ambiguity early)"}),
+      el("p",{html:"Add members, roles, and verification level. In high-mistrust groups, clarity at the start prevents conflict later."}),
+      el("div",{class:"row"},[
+        field("Full Name", "text", "m_name", "e.g., Aisha Johnson"),
+        field("Role", "select", "m_role", "", [
+          ["member","Member"],
+          ["treasurer","Treasurer (rotating)"],
+          ["facilitator","Facilitator (rotating)"],
+          ["auditor","Peer Auditor (rotating)"]
+        ])
+      ]),
+      el("div",{class:"row"},[
+        field("Phone (optional)", "text", "m_phone", "e.g., 555-123-4567"),
+        field("Email (optional)", "text", "m_email", "e.g., name@email.com")
+      ]),
+      el("div",{class:"row"},[
+        field("Verification Level", "select", "m_ver", "", [
+          ["0","0 — none (demo)"],
+          ["1","1 — basic (phone/email)"],
+          ["2","2 — ID checked (in-person)"],
+          ["3","3 — enhanced (KYC + references)"]
+        ]),
+        field("Notes (optional)", "text", "m_notes", "Shared expectations, constraints, etc.")
+      ]),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:addMember, html:"Add Member"}),
+        el("button",{class:"btn", onclick:()=>go("trust"), html:"View Trust Dashboard →"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> roles rotate. You reduce “power hoarding” fear by rotating treasurer/facilitator/auditor on a schedule.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Risk Disclosure & Commitment"}),
+      el("p",{html:"Mistrust drops when expectations are explicit. Have each member accept disclosures and commitments."}),
+      el("div",{class:"hr"}),
+      el("p",{class:"small muted", html:
+        `<b>Commitment script (plain English):</b><br/>
+         • I will pay on time (or pre-communicate).<br/>
+         • I will keep records transparent.<br/>
+         • I will handle disputes through protocol (no side campaigns).<br/>
+         • I will protect unity and fairness.`}),
+      el("label",{html:"Select member to record acceptance"}),
+      memberSelect("risk_member"),
+      el("button",{class:"btn primary", style:"margin-top:10px", onclick:acceptRisk, html:"Record Acceptance"}),
+      el("div",{class:"small muted", style:"margin-top:10px", html:
+        `Production idea: include e-signature, date/time stamp, and ID verification trace.`})
+    ])
+  ]));
+
+  // Members table
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Members"}),
+    el("p",{html:"Roles, verification, and commitments shown here for transparency."}),
+    membersTable()
+  ]));
+}
+
+function field(labelText, type, id, placeholder="", options=null){
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<label for="${id}">${escapeHtml(labelText)}</label>`;
+  let input;
+  if(type==="select"){
+    input = document.createElement("select");
+    input.id = id;
+    for(const [val, lab] of (options||[])){
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = lab;
+      input.appendChild(opt);
+    }
+  } else {
+    input = document.createElement("input");
+    input.type = type;
+    input.id = id;
+    input.placeholder = placeholder;
+  }
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function memberSelect(id){
+  const sel = document.createElement("select");
+  sel.id = id;
+  const opt0 = document.createElement("option");
+  opt0.value = "";
+  opt0.textContent = state.members.length ? "Select a member..." : "No members yet";
+  sel.appendChild(opt0);
+  for(const m of state.members){
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = `${m.name} (${m.role})`;
+    sel.appendChild(opt);
+  }
+  return sel;
+}
+
+function membersTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Name</th><th>Role</th><th>Verification</th><th>Commitment</th><th>Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+  for(const m of state.members){
+    const accepted = state.org.riskDisclosureAcceptedBy.includes(m.id);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><b>${escapeHtml(m.name)}</b><div class="muted small">${escapeHtml(m.email||"")}</div></td>
+      <td>${escapeHtml(m.role)}</td>
+      <td>${escapeHtml(String(m.verifiedLevel||0))} / 3</td>
+      <td>${accepted ? `<span class="status good"><span class="dot"></span>Accepted</span>` : `<span class="status warn"><span class="dot"></span>Pending</span>`}</td>
+      <td>
+        <button class="btn" onclick="promoteRole('${m.id}')">Rotate Role</button>
+        <button class="btn danger" onclick="removeMember('${m.id}')">Remove</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+  if(state.members.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="5" class="muted">No members added yet.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+
+function addMember(){
+  const name = document.getElementById("m_name").value.trim();
+  const role = document.getElementById("m_role").value;
+  const phone = document.getElementById("m_phone").value.trim();
+  const email = document.getElementById("m_email").value.trim();
+  const ver = Number(document.getElementById("m_ver").value || 0);
+  const notes = document.getElementById("m_notes").value.trim();
+
+  if(!name){ toast("Missing", "Please enter a member name.", "warn"); return; }
+
+  const m = { id: uid("m"), name, role, phone, email, verifiedLevel: ver, notes, joinedAt: nowISO() };
+  state.members.push(m);
+  save(state);
+  audit("member_added", {memberId:m.id, name:m.name, role:m.role}, "admin");
+  toast("Member Added", `${name} added successfully.`, "good");
+  go("onboarding");
+}
+
+function acceptRisk(){
+  const id = document.getElementById("risk_member").value;
+  if(!id){ toast("Select Member", "Choose a member first.", "warn"); return; }
+  if(!state.org.riskDisclosureAcceptedBy.includes(id)){
+    state.org.riskDisclosureAcceptedBy.push(id);
+    save(state);
+    audit("risk_disclosure_accepted", {memberId:id}, "admin");
+  }
+  toast("Recorded", "Commitment acceptance recorded.", "good");
+  go("onboarding");
+}
+
+function removeMember(id){
+  state.members = state.members.filter(m=>m.id!==id);
+  state.org.riskDisclosureAcceptedBy = state.org.riskDisclosureAcceptedBy.filter(x=>x!==id);
+  // Keep historical money records, but mark as orphaned
+  save(state);
+  audit("member_removed", {memberId:id}, "admin");
+  toast("Removed", "Member removed (historical records kept).", "warn");
+  go("onboarding");
+}
+function promoteRole(id){
+  const m = state.members.find(x=>x.id===id);
+  if(!m) return;
+  const roles = ["member","facilitator","treasurer","auditor"];
+  const i = roles.indexOf(m.role);
+  m.role = roles[(i+1) % roles.length];
+  save(state);
+  audit("role_rotated", {memberId:id, role:m.role}, "admin");
+  toast("Role Rotated", `${m.name} is now ${m.role}.`, "good");
+  go("onboarding");
+}
+
+/* -------------------------
+   Page: Charter & Bylaws
+-------------------------- */
+function renderCharter(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Trust Charter (one source of truth)"}),
+      el("p",{html:"Use simple language. Short and enforceable beats long and ignored."}),
+      el("label",{html:"Charter text (editable)"}),
+      el("textarea",{id:"charterText", placeholder:"Write your group’s charter here..."}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:saveCharter, html:"Save Charter"}),
+        el("button",{class:"btn", onclick:generateCharterTemplate, html:"Generate Template"}),
+        el("button",{class:"btn", onclick:()=>go("decisions"), html:"Log a Decision →"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> when mistrust exists, your charter must include a <b>repair clause</b>:
+         what happens if someone is late, disputes a payout, or damages unity.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Policies (the “mistrust reducers”)"}),
+      el("p",{html:"Write policies the same way: clear, short, predictable."}),
+      el("label",{html:"Roles & Rotation Policy"}),
+      el("textarea",{id:"rolesText", placeholder:"How treasurer/facilitator/auditor rotate; responsibilities; checks & balances."}),
+      el("label",{html:"Sanctions & Grace Policy"}),
+      el("textarea",{id:"sanctionsText", placeholder:"Late payments, grace period, mediation requirement, temporary pause, etc."}),
+      el("label",{html:"Dispute Protocol (stages)"}),
+      el("textarea",{id:"disputeText", placeholder:"Stage 1 pause, Stage 2 facts, Stage 3 mediator, Stage 4 written agreement, follow-up."}),
+      el("label",{html:"Privacy & Data Policy"}),
+      el("textarea",{id:"privacyText", placeholder:"What is shared publicly in-group, what is private, how anonymized feedback works."}),
+      el("button",{class:"btn primary", style:"margin-top:10px", onclick:savePolicies, html:"Save Policies"})
+    ])
+  ]));
+
+  // Load existing text
+  setTimeout(()=>{
+    document.getElementById("charterText").value = state.documents.charter || "";
+    document.getElementById("rolesText").value = state.documents.rolesPolicy || "";
+    document.getElementById("sanctionsText").value = state.documents.sanctionsPolicy || "";
+    document.getElementById("disputeText").value = state.documents.disputeProtocol || "";
+    document.getElementById("privacyText").value = state.documents.privacyPolicy || "";
+  }, 0);
+}
+
+function saveCharter(){
+  const t = document.getElementById("charterText").value.trim();
+  state.documents.charter = t;
+  save(state);
+  audit("charter_saved", {len:t.length}, "admin");
+  toast("Saved", "Charter saved.", "good");
+}
+function savePolicies(){
+  state.documents.rolesPolicy = document.getElementById("rolesText").value.trim();
+  state.documents.sanctionsPolicy = document.getElementById("sanctionsText").value.trim();
+  state.documents.disputeProtocol = document.getElementById("disputeText").value.trim();
+  state.documents.privacyPolicy = document.getElementById("privacyText").value.trim();
+  save(state);
+  audit("policies_saved", {ok:true}, "admin");
+  toast("Saved", "Policies saved.", "good");
+}
+function generateCharterTemplate(){
+  const org = state.org.name;
+  const amt = state.org.contributionAmount;
+  const cycle = state.org.cycleName;
+  const t = `
+TRUST & UNITY CHARTER — ${org}
+
+Purpose
+We operate a ROSCA (Rotating Savings & Credit Association) to build savings, invest responsibly, and preserve unity.
+
+Trust Principle (Adherence)
+1) Clarity: we communicate early, in writing, and with respect.
+2) Transparency: money records are visible to all members.
+3) Fairness: rules apply equally. Exceptions require recorded consent.
+4) Repair: when harm occurs, we follow the repair protocol, not side campaigns.
+5) Unity: we protect the group from gossip, blame, and vague accusations.
+
+Core Rules
+- Contribution: ${money(amt)} per ${cycle} per member (unless a recorded decision changes it).
+- Late Payment: notify before due date; late status recorded; grace applies per sanctions policy.
+- Payout: follows rotation schedule unless the group records consent-based adjustment.
+- Records: all receipts/notes are logged; every decision is logged with date and participants.
+
+Consent-Based Decisions
+A decision is approved when:
+- the proposal is written,
+- objections are heard and addressed,
+- final consent status is recorded in the decision log.
+
+Conflict & Repair
+All disputes must use the staged protocol:
+Pause → Facts → Mediation → Written Agreement → Follow-up check-in.
+No public shaming. No rumor campaigns. Documentation is the truth source.
+
+Agreement
+Each member signs and dates this charter and accepts the risk disclosure and privacy policy.
+  `.trim();
+  document.getElementById("charterText").value = t;
+  toast("Template", "Charter template generated. Customize it, then Save.", "good");
+}
+
+/* -------------------------
+   Page: Transparent Ledger
+-------------------------- */
+function renderLedger(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Record a Contribution (transparency is trust)"}),
+      el("p",{html:"Record date, amount, method, and receipt note. Use statuses: completed, pending, late."}),
+      el("label",{html:"Member"}),
+      memberSelect("c_member"),
+      el("div",{class:"row"},[
+        field("Cycle #", "text", "c_cycle", "e.g., 1"),
+        field("Amount", "text", "c_amount", String(state.org.contributionAmount || 0))
+      ]),
+      el("div",{class:"row"},[
+        field("Payment Method", "select", "c_method", "", [
+          ["cash","Cash"],
+          ["zelle","Zelle"],
+          ["cashapp","Cash App"],
+          ["venmo","Venmo"],
+          ["bank","Bank Transfer"],
+          ["other","Other"]
+        ]),
+        field("Status", "select", "c_status", "", [
+          ["completed","Completed"],
+          ["pending","Pending"],
+          ["late","Late Flag"]
+        ])
+      ]),
+      el("label",{html:"Receipt / Note (what was seen, by whom)"}),
+      el("textarea",{id:"c_receipt", placeholder:"Example: 'Zelle confirmation #1234 verified by Treasurer + Auditor on Feb 1'"}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:addContribution, html:"Add Contribution"}),
+        el("button",{class:"btn", onclick:()=>go("trust"), html:"See Trust Impact →"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> “double confirmation” for money.
+         In production, require treasurer + rotating auditor to confirm each entry.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Ledger Summary"}),
+      el("p",{html:"Fast view: totals, late flags, and data discipline."}),
+      ledgerSummary()
+    ])
+  ]));
+
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Contributions Ledger"}),
+    el("p",{html:"This is the primary transparency layer. In high-mistrust environments, the ledger is the peacekeeper."}),
+    contributionsTable()
+  ]));
+}
+
+function ledgerSummary(){
+  const total = state.contributions.filter(c=>c.status==="completed").reduce((a,c)=>a+Number(c.amount||0),0);
+  const late = state.contributions.filter(c=>c.status==="late").length;
+  const pending = state.contributions.filter(c=>c.status==="pending").length;
+
+  const box = document.createElement("div");
+  box.innerHTML = `
+    <div class="kpi">
+      <div class="tile">
+        <div class="small muted">Completed Funds ${statusBadge("good")}</div>
+        <div class="big">${escapeHtml(money(total))}</div>
+        <div class="small muted">Total completed contributions</div>
+      </div>
+      <div class="tile">
+        <div class="small muted">Pending ${statusBadge(pending>0?"warn":"good")}</div>
+        <div class="big">${pending}</div>
+        <div class="small muted">Entries awaiting completion</div>
+      </div>
+      <div class="tile">
+        <div class="small muted">Late Flags ${statusBadge(late>0?"warn":"good")}</div>
+        <div class="big">${late}</div>
+        <div class="small muted">Late entries recorded</div>
+      </div>
+    </div>
+    <div class="small muted" style="margin-top:10px;">
+      Tip: keep “pending” short-lived; long pending periods create anxiety and rumors.
+    </div>
+  `;
+  return box;
+}
+
+function addContribution(){
+  const memberId = document.getElementById("c_member").value;
+  const cycle = (document.getElementById("c_cycle").value || "").trim();
+  const amount = Number((document.getElementById("c_amount").value || "0").trim());
+  const method = document.getElementById("c_method").value;
+  const status = document.getElementById("c_status").value;
+  const receiptNote = (document.getElementById("c_receipt").value || "").trim();
+
+  if(!memberId){ toast("Missing", "Select a member.", "warn"); return; }
+  if(!cycle){ toast("Missing", "Enter cycle number.", "warn"); return; }
+  if(!(amount>0)){ toast("Invalid", "Amount must be greater than 0.", "warn"); return; }
+
+  const c = { id: uid("c"), memberId, cycle, amount, dateISO: nowISO(), method, receiptNote, status };
+  state.contributions.unshift(c);
+  save(state);
+  audit("contribution_added", {memberId, cycle, amount, status}, "treasurer");
+  toast("Saved", "Contribution recorded.", status==="late" ? "warn" : "good");
+  go("ledger");
+}
+
+function contributionsTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Date</th><th>Member</th><th>Cycle</th><th>Amount</th><th>Method</th><th>Status</th><th>Receipt/Note</th><th>Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+
+  for(const c of state.contributions.slice(0,80)){
+    const m = state.members.find(x=>x.id===c.memberId);
+    const s = c.status==="completed" ? "good" : c.status==="pending" ? "warn" : "bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(fmtDate(c.dateISO))}</td>
+      <td><b>${escapeHtml(m?m.name:"(unknown)")}</b></td>
+      <td>${escapeHtml(String(c.cycle))}</td>
+      <td>${escapeHtml(money(c.amount))}</td>
+      <td>${escapeHtml(c.method)}</td>
+      <td>${statusBadge(s)}</td>
+      <td class="muted">${escapeHtml(c.receiptNote||"")}</td>
+      <td>
+        <button class="btn" onclick="toggleContributionStatus('${c.id}')">Toggle</button>
+        <button class="btn danger" onclick="deleteContribution('${c.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  if(state.contributions.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="8" class="muted">No contributions recorded yet.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+
+function toggleContributionStatus(id){
+  const c = state.contributions.find(x=>x.id===id);
+  if(!c) return;
+  const order = ["pending","completed","late"];
+  const i = order.indexOf(c.status);
+  c.status = order[(i+1) % order.length];
+  save(state);
+  audit("contribution_status_changed", {id, status:c.status}, "treasurer");
+  toast("Updated", `Status is now ${c.status}.`, c.status==="completed" ? "good" : c.status==="pending" ? "warn" : "bad");
+  go("ledger");
+}
+function deleteContribution(id){
+  state.contributions = state.contributions.filter(x=>x.id!==id);
+  save(state);
+  audit("contribution_deleted", {id}, "treasurer");
+  toast("Deleted", "Contribution removed.", "warn");
+  go("ledger");
+}
+
+/* -------------------------
+   Page: Decision Log (consent-based governance)
+-------------------------- */
+function renderDecisions(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Log a Decision (governance is trust)"}),
+      el("p",{html:"Record proposals, objections, and consent status. This prevents arguments about “what we agreed to.”"}),
+      el("label",{html:"Decision Title"}),
+      el("input",{id:"d_title", placeholder:"e.g., Change payout order due to emergency"}),
+      el("label",{html:"Proposal (plain English)"}),
+      el("textarea",{id:"d_text", placeholder:"Write: what is changing, why, dates, and how it affects members."}),
+      el("div",{class:"row"},[
+        field("Decision Type", "select", "d_type", "", [
+          ["policy","Policy"],
+          ["payout","Payout / rotation"],
+          ["finance","Financial rule"],
+          ["membership","Membership / roles"],
+          ["other","Other"]
+        ]),
+        field("Consent Status", "select", "d_consent", "", [
+          ["draft","Draft"],
+          ["in_review","In Review (collecting objections)"],
+          ["approved","Approved (consent recorded)"],
+          ["rejected","Rejected"]
+        ])
+      ]),
+      el("label",{html:"Notes (objections + resolutions)"}),
+      el("textarea",{id:"d_notes", placeholder:"List objections and how they were resolved, or why not."}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:addDecision, html:"Add Decision"}),
+        el("button",{class:"btn", onclick:()=>go("charter"), html:"Back to Charter →"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> use “consent,” not unanimous “enthusiasm.”
+         A decision can pass if no one has a reasoned objection that would cause harm.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Decision Quality Checklist"}),
+      el("p",{html:"Use this checklist to keep decisions trust-building, not trust-draining."}),
+      el("p",{class:"small muted", html:
+        `✔ Is the proposal written plainly?<br/>
+         ✔ Are affected members named?<br/>
+         ✔ Is the timing clear?<br/>
+         ✔ Were objections recorded?<br/>
+         ✔ Is there a follow-up date?<br/>
+         ✔ Is the decision anchored in the Charter?`})
+    ])
+  ]));
+
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Decision Log"}),
+    decisionsTable()
+  ]));
+}
+
+function addDecision(){
+  const title = document.getElementById("d_title").value.trim();
+  const proposalText = document.getElementById("d_text").value.trim();
+  const decisionType = document.getElementById("d_type").value;
+  const consentStatus = document.getElementById("d_consent").value;
+  const notes = document.getElementById("d_notes").value.trim();
+
+  if(!title || !proposalText){
+    toast("Missing", "Title and proposal are required.", "warn");
+    return;
+  }
+
+  state.decisions.unshift({
+    id: uid("d"),
+    dateISO: nowISO(),
+    title, proposalText, decisionType, consentStatus, notes
+  });
+  save(state);
+  audit("decision_added", {title, decisionType, consentStatus}, "facilitator");
+  toast("Saved", "Decision logged.", consentStatus==="approved" ? "good" : "warn");
+  go("decisions");
+}
+
+function decisionsTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Date</th><th>Title</th><th>Type</th><th>Status</th><th>Proposal</th><th>Notes</th><th>Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+  for(const d of state.decisions.slice(0,60)){
+    const s = d.consentStatus==="approved" ? "good" : d.consentStatus==="in_review" ? "warn" : d.consentStatus==="draft" ? "warn" : "bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(fmtDate(d.dateISO))}</td>
+      <td><b>${escapeHtml(d.title)}</b></td>
+      <td>${escapeHtml(d.decisionType)}</td>
+      <td>${statusBadge(s)}</td>
+      <td class="muted">${escapeHtml(d.proposalText)}</td>
+      <td class="muted">${escapeHtml(d.notes||"")}</td>
+      <td>
+        <button class="btn" onclick="cycleDecisionStatus('${d.id}')">Cycle Status</button>
+        <button class="btn danger" onclick="deleteDecision('${d.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+  if(state.decisions.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="7" class="muted">No decisions yet.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+function cycleDecisionStatus(id){
+  const d = state.decisions.find(x=>x.id===id);
+  if(!d) return;
+  const order = ["draft","in_review","approved","rejected"];
+  const i = order.indexOf(d.consentStatus);
+  d.consentStatus = order[(i+1) % order.length];
+  save(state);
+  audit("decision_status_changed", {id, status:d.consentStatus}, "facilitator");
+  toast("Updated", `Decision is now ${d.consentStatus}.`, d.consentStatus==="approved" ? "good" : "warn");
+  go("decisions");
+}
+function deleteDecision(id){
+  state.decisions = state.decisions.filter(x=>x.id!==id);
+  save(state);
+  audit("decision_deleted", {id}, "facilitator");
+  toast("Deleted", "Decision removed.", "warn");
+  go("decisions");
+}
+
+/* -------------------------
+   Page: Trust Dashboard
+-------------------------- */
+function renderTrust(root){
+  const gt = groupTrustIndex();
+  root.appendChild(el("div",{class:"card"},[
+    el("h3",{html:"Trust Dashboard (signals, not vibes)"}),
+    el("p",{html:"Trust is calculated from observable behaviors: payments, participation, transparency, peer confirmations."}),
+    el("div",{class:"kpi"},[
+      kpiTile("Group Trust Index", `${gt.index}/100`, "Average trust score across members", gt.status),
+      kpiTile("Late Flags", `${state.contributions.filter(c=>c.status==='late').length}`, "Late entries currently recorded", state.contributions.some(c=>c.status==='late') ? "warn" : "good"),
+      kpiTile("Anonymous Signals", `${state.feedback.filter(f=>f.anon).length}`, "Anonymous feedback count", state.feedback.filter(f=>f.anon).length>0 ? "warn" : "good")
+    ]),
+    el("div",{class:"hint", html:
+      `<b>Trust method:</b> Separate people from process.
+       The dashboard flags <i>signals</i> so the group can repair process, not attack character.`})
+  ]));
+
+  // Add check-in
+  root.appendChild(el("div",{class:"grid", style:"margin-top:14px"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Add a Trust-Building Check-in"}),
+      el("p",{html:"Check-ins reward unity: showing up, serving, keeping commitments, making repairs."}),
+      el("label",{html:"Member"}),
+      memberSelect("t_member"),
+      el("div",{class:"row"},[
+        field("Kind", "select", "t_kind", "", [
+          ["meeting","Attended meeting"],
+          ["pledge","Public pledge / recommitment"],
+          ["service","Service role completed"],
+          ["repair","Repair / apology completed"]
+        ]),
+        field("Score (0–10)", "select", "t_score", "", Array.from({length:11},(_,i)=>[String(i), String(i)]))
+      ]),
+      el("label",{html:"Notes"}),
+      el("textarea",{id:"t_notes", placeholder:"What happened? Example: 'Facilitated meeting calmly during tension; ensured objections were logged.'"}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:addCheckin, html:"Add Check-in"}),
+        el("button",{class:"btn", onclick:()=>go("unity"), html:"Unity Practices →"})
+      ])
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Trust Settings"}),
+      el("p",{html:"Adjust weights and thresholds to match your culture. Keep it stable for at least one full cycle."}),
+      el("div",{class:"row"},[
+        field("Payments Weight (%)", "text", "w_pay", String(state.settings.trustWeights.payments)),
+        field("Participation Weight (%)", "text", "w_part", String(state.settings.trustWeights.participation))
+      ]),
+      el("div",{class:"row"},[
+        field("Transparency Weight (%)", "text", "w_trans", String(state.settings.trustWeights.transparency)),
+        field("Peer Weight (%)", "text", "w_peer", String(state.settings.trustWeights.peer))
+      ]),
+      el("div",{class:"row"},[
+        field("Good Threshold", "text", "th_good", String(state.settings.thresholds.good)),
+        field("Watch Threshold", "text", "th_warn", String(state.settings.thresholds.warn))
+      ]),
+      el("button",{class:"btn primary", style:"margin-top:10px", onclick:saveTrustSettings, html:"Save Settings"})
+    ])
+  ]));
+
+  // Member trust table
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Member Trust Scores"}),
+    trustTable()
+  ]));
+}
+
+function addCheckin(){
+  const memberId = document.getElementById("t_member").value;
+  const kind = document.getElementById("t_kind").value;
+  const score = Number(document.getElementById("t_score").value || 0);
+  const notes = document.getElementById("t_notes").value.trim();
+  if(!memberId){ toast("Missing", "Select a member.", "warn"); return; }
+  state.checkins.unshift({ id: uid("chk"), dateISO: nowISO(), memberId, kind, score, notes });
+  save(state);
+  audit("checkin_added", {memberId, kind, score}, "facilitator");
+  toast("Saved", "Check-in recorded.", "good");
+  go("trust");
+}
+
+function saveTrustSettings(){
+  const pay = Number(document.getElementById("w_pay").value||0);
+  const part = Number(document.getElementById("w_part").value||0);
+  const trans = Number(document.getElementById("w_trans").value||0);
+  const peer = Number(document.getElementById("w_peer").value||0);
+  const total = pay+part+trans+peer;
+  if(total !== 100){
+    toast("Weights must total 100", `Current total is ${total}. Adjust so it equals 100.`, "warn");
+    return;
+  }
+  state.settings.trustWeights = { payments:pay, participation:part, transparency:trans, peer:peer };
+  state.settings.thresholds.good = Number(document.getElementById("th_good").value||75);
+  state.settings.thresholds.warn = Number(document.getElementById("th_warn").value||55);
+  save(state);
+  audit("trust_settings_saved", {weights: state.settings.trustWeights, thresholds: state.settings.thresholds}, "admin");
+  toast("Saved", "Trust settings updated.", "good");
+  go("trust");
+}
+
+function trustTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Member</th><th>Status</th><th>Trust Score</th><th>Breakdown</th><th>Quick Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+
+  for(const m of state.members){
+    const t = calcTrustForMember(m.id);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><b>${escapeHtml(m.name)}</b><div class="muted small">${escapeHtml(m.role)} • ver ${escapeHtml(String(m.verifiedLevel||0))}/3</div></td>
+      <td>${statusBadge(t.status)}</td>
+      <td><b>${t.score}/100</b></td>
+      <td class="muted">
+        Pay ${t.breakdown.paymentScore} • Part ${t.breakdown.participationScore} • Trans ${t.breakdown.transparencyScore} • Peer ${t.breakdown.peerScore}
+      </td>
+      <td>
+        <button class="btn" onclick="quickEndorse('${m.id}')">+ Endorse</button>
+        <button class="btn" onclick="flagConcern('${m.id}')">Flag Concern</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  if(state.members.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="5" class="muted">Add members first (Onboarding).</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+
+function quickEndorse(memberId){
+  // Non-anonymous positive signal
+  state.feedback.unshift({
+    id: uid("fb"),
+    dateISO: nowISO(),
+    memberIdOrAnon: memberId,
+    topic: "Peer endorsement",
+    signalType: "positive",
+    severity: 1,
+    details: "Endorsed for reliability / unity (quick action).",
+    anon: false
+  });
+  save(state);
+  audit("peer_endorsement", {memberId}, "member");
+  toast("Recorded", "Peer endorsement added.", "good");
+  go("trust");
+}
+function flagConcern(memberId){
+  state.feedback.unshift({
+    id: uid("fb"),
+    dateISO: nowISO(),
+    memberIdOrAnon: memberId,
+    topic: "Concern flagged",
+    signalType: "concern",
+    severity: 2,
+    details: "Concern flagged (quick action). Add details in Anonymous Feedback if needed.",
+    anon: false
+  });
+  save(state);
+  audit("concern_flagged", {memberId}, "member");
+  toast("Flagged", "Concern recorded. Use Conflict & Repair if needed.", "warn");
+  go("trust");
+}
+
+/* -------------------------
+   Page: Unity Practices
+-------------------------- */
+function renderUnity(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Unity Rituals (repeatable trust builders)"}),
+      el("p",{html:"Unity is not a speech. It’s a schedule. These rituals reduce suspicion and increase mutual understanding."}),
+      el("div",{class:"twoCol"},[
+        ritualCard("Weekly 10-minute check-in", "Each person answers 3 questions: (1) one win, (2) one worry, (3) one request.", "Log it as a check-in to reward participation."),
+        ritualCard("Role rotation (monthly)", "Rotate facilitator, treasurer, and auditor to prevent power anxiety.", "Record rotation in Onboarding → Members.")
+      ]),
+      el("div",{class:"twoCol"},[
+        ritualCard("Transparency minute", "At each meeting: show ledger totals and any pending items.", "Pending items create rumors. Keep them short-lived."),
+        ritualCard("Repair culture", "Apologies are treated as strength, not weakness. Document repairs.", "Use Conflict & Repair → Stage 4 agreement + follow-up.")
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> create “shared meaning.”
+         In mistrust groups, people interpret silence as threat. Rituals replace guessing with rhythm.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Unity Pledge (editable)"}),
+      el("p",{html:"Use this as a short repeated pledge at meetings."}),
+      el("textarea",{id:"unityPledge", placeholder:"Example: 'We protect the dignity of each member. We speak facts. We repair quickly. We keep our commitments.'"}),
+      el("button",{class:"btn primary", style:"margin-top:10px", onclick:saveUnityPledge, html:"Save Pledge"}),
+      el("div",{class:"small muted", style:"margin-top:10px", html:
+        `Production tip: allow each meeting to record “pledge spoken” as a group check-in.`})
+    ])
+  ]));
+
+  setTimeout(()=>{
+    document.getElementById("unityPledge").value = state.documents._unityPledge || "";
+  },0);
+
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Recent Check-ins"}),
+    checkinsTable()
+  ]));
+}
+function ritualCard(title, desc, action){
+  const d = document.createElement("div");
+  d.className = "card";
+  d.style.padding = "12px";
+  d.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+      <div>
+        <div style="font-weight:850">${escapeHtml(title)}</div>
+        <div class="muted small" style="margin-top:6px;line-height:1.45">${escapeHtml(desc)}</div>
+        <div class="small" style="margin-top:8px">${escapeHtml(action)}</div>
+      </div>
+      <div class="pill">Unity</div>
+    </div>
+  `;
+  return d;
+}
+function saveUnityPledge(){
+  state.documents._unityPledge = document.getElementById("unityPledge").value.trim();
+  save(state);
+  audit("unity_pledge_saved", {len: state.documents._unityPledge.length}, "facilitator");
+  toast("Saved", "Unity pledge saved.", "good");
+}
+function checkinsTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Date</th><th>Member</th><th>Kind</th><th>Score</th><th>Notes</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+  for(const x of state.checkins.slice(0,30)){
+    const m = state.members.find(mm=>mm.id===x.memberId);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(fmtDate(x.dateISO))}</td>
+      <td><b>${escapeHtml(m?m.name:"(unknown)")}</b></td>
+      <td>${escapeHtml(x.kind)}</td>
+      <td>${escapeHtml(String(x.score))}</td>
+      <td class="muted">${escapeHtml(x.notes||"")}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+  if(state.checkins.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="5" class="muted">No check-ins yet. Add from Trust Dashboard.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+
+/* -------------------------
+   Page: Conflict & Repair Protocol
+-------------------------- */
+function renderConflict(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Open a Repair Case (structured conflict reduces chaos)"}),
+      el("p",{html:"Mistrust groups need a predictable repair path. This keeps disputes from turning into factions."}),
+      el("div",{class:"row"},[
+        el("div",{},[
+          el("label",{html:"Party A"}),
+          memberSelect("x_a")
+        ]),
+        el("div",{},[
+          el("label",{html:"Party B"}),
+          memberSelect("x_b")
+        ])
+      ]),
+      el("label",{html:"Issue (facts first, not accusations)"}),
+      el("textarea",{id:"x_issue", placeholder:"Describe observable events, dates, amounts, and who witnessed what."}),
+      el("div",{class:"row"},[
+        field("Stage", "select", "x_stage", "", [
+          ["1_pause","1 — Pause & no escalation"],
+          ["2_facts","2 — Facts & verification"],
+          ["3_mediation","3 — Mediation (neutral facilitator)"],
+          ["4_agreement","4 — Written agreement"],
+          ["5_followup","5 — Follow-up check-in"]
+        ]),
+        field("Status", "select", "x_status", "", [
+          ["open","Open"],
+          ["in_progress","In Progress"],
+          ["resolved","Resolved"],
+          ["escalated","Escalated (needs outside mediator)"]
+        ])
+      ]),
+      el("label",{html:"Agreement / Next Step"}),
+      el("textarea",{id:"x_agree", placeholder:"Write the exact next step and deadline."}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:addConflict, html:"Create Case"}),
+        el("button",{class:"btn", onclick:()=>go("feedback"), html:"Anonymous Feedback →"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> “No side campaigns.”
+         During Stage 1, members agree not to recruit allies. All facts go into the case file.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Repair Script (use during mediation)"}),
+      el("p",{class:"small muted", html:
+        `1) <b>State impact</b> (without insult): “When X happened, I experienced Y.”<br/>
+         2) <b>State need</b>: “I need clarity / repayment / respect / closure.”<br/>
+         3) <b>Propose repair</b>: “I propose we do Z by date D.”<br/>
+         4) <b>Confirm agreement</b> in writing.<br/>
+         5) <b>Follow-up</b> check-in after the next contribution cycle.`})
+    ])
+  ]));
+
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Repair Cases"}),
+    conflictsTable()
+  ]));
+}
+
+function addConflict(){
+  const a = document.getElementById("x_a").value;
+  const b = document.getElementById("x_b").value;
+  const issue = document.getElementById("x_issue").value.trim();
+  const stage = document.getElementById("x_stage").value;
+  const status = document.getElementById("x_status").value;
+  const agreement = document.getElementById("x_agree").value.trim();
+
+  if(!a || !b){ toast("Missing", "Select both parties.", "warn"); return; }
+  if(a===b){ toast("Invalid", "Party A and Party B cannot be the same.", "warn"); return; }
+  if(!issue){ toast("Missing", "Describe the issue with observable facts.", "warn"); return; }
+
+  state.conflicts.unshift({
+    id: uid("x"),
+    dateISO: nowISO(),
+    partyA: a,
+    partyB: b,
+    issue,
+    stage,
+    status,
+    agreement
+  });
+  save(state);
+  audit("conflict_case_created", {partyA:a, partyB:b, stage, status}, "facilitator");
+  toast("Created", "Repair case opened.", "warn");
+  go("conflict");
+}
+
+function conflictsTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Date</th><th>Parties</th><th>Stage</th><th>Status</th><th>Issue</th><th>Agreement</th><th>Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+  for(const x of state.conflicts.slice(0,60)){
+    const a = state.members.find(m=>m.id===x.partyA)?.name || "(unknown)";
+    const b = state.members.find(m=>m.id===x.partyB)?.name || "(unknown)";
+    const s = x.status==="resolved" ? "good" : x.status==="in_progress" ? "warn" : x.status==="open" ? "warn" : "bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(fmtDate(x.dateISO))}</td>
+      <td><b>${escapeHtml(a)}</b> ↔ <b>${escapeHtml(b)}</b></td>
+      <td>${escapeHtml(x.stage)}</td>
+      <td>${statusBadge(s)}</td>
+      <td class="muted">${escapeHtml(x.issue)}</td>
+      <td class="muted">${escapeHtml(x.agreement||"")}</td>
+      <td>
+        <button class="btn" onclick="cycleConflict('${x.id}')">Advance</button>
+        <button class="btn danger" onclick="deleteConflict('${x.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+  if(state.conflicts.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="7" class="muted">No repair cases yet.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+function cycleConflict(id){
+  const x = state.conflicts.find(c=>c.id===id);
+  if(!x) return;
+  const stages = ["1_pause","2_facts","3_mediation","4_agreement","5_followup"];
+  const i = stages.indexOf(x.stage);
+  x.stage = stages[Math.min(stages.length-1, i+1)];
+  if(x.stage==="5_followup") x.status = "in_progress";
+  save(state);
+  audit("conflict_advanced", {id, stage:x.stage, status:x.status}, "facilitator");
+  toast("Advanced", `Case advanced to ${x.stage}.`, "warn");
+  go("conflict");
+}
+function deleteConflict(id){
+  state.conflicts = state.conflicts.filter(x=>x.id!==id);
+  save(state);
+  audit("conflict_deleted", {id}, "facilitator");
+  toast("Deleted", "Repair case removed.", "warn");
+  go("conflict");
+}
+
+/* -------------------------
+   Page: Anonymous Feedback
+-------------------------- */
+function renderFeedback(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Anonymous Feedback (psychological safety)"}),
+      el("p",{html:"When mistrust is present, people fear retaliation. Anonymous feedback surfaces issues early."}),
+      el("div",{class:"row"},[
+        field("Topic", "text", "f_topic", "e.g., Ledger accuracy concern"),
+        field("Signal Type", "select", "f_type", "", [
+          ["concern","Concern"],
+          ["risk","Risk (urgent)"],
+          ["idea","Improvement idea"],
+          ["positive","Positive signal"]
+        ])
+      ]),
+      el("div",{class:"row"},[
+        field("Severity (1–5)", "select", "f_sev", "", [
+          ["1","1 — low"],
+          ["2","2 — moderate"],
+          ["3","3 — important"],
+          ["4","4 — high"],
+          ["5","5 — urgent"]
+        ]),
+        field("Anonymous?", "select", "f_anon", "", [
+          ["yes","Yes (recommended)"],
+          ["no","No (named)"]
+        ])
+      ]),
+      el("label",{html:"If named, select member (optional)"}),
+      memberSelect("f_member"),
+      el("label",{html:"Details (facts + suggested remedy)"}),
+      el("textarea",{id:"f_details", placeholder:"Write observable facts. Suggest a remedy. Example: 'Add auditor confirmation to each pending entry.'"}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:addFeedback, html:"Submit Feedback"}),
+        el("button",{class:"btn", onclick:()=>go("conflict"), html:"Open Repair Case →"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> “fact-first” feedback.
+         Vague accusations create factionalism. Facts + remedy create unity.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"How leaders respond (trust-preserving)"}),
+      el("p",{class:"small muted", html:
+        `1) Acknowledge within 24–48 hours.<br/>
+         2) Summarize the concern neutrally.<br/>
+         3) State the next step (verify facts).<br/>
+         4) Close the loop publicly (without exposing the anonymous source).`})
+    ])
+  ]));
+
+  root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+    el("h3",{html:"Feedback Inbox"}),
+    feedbackTable()
+  ]));
+}
+
+function addFeedback(){
+  const topic = document.getElementById("f_topic").value.trim();
+  const type = document.getElementById("f_type").value;
+  const sev = Number(document.getElementById("f_sev").value||1);
+  const anon = document.getElementById("f_anon").value === "yes";
+  const memberId = document.getElementById("f_member").value;
+  const details = document.getElementById("f_details").value.trim();
+
+  if(!topic || !details){
+    toast("Missing", "Topic and details are required.", "warn");
+    return;
+  }
+  const entry = {
+    id: uid("fb"),
+    dateISO: nowISO(),
+    memberIdOrAnon: anon ? "anonymous" : (memberId || "named_not_selected"),
+    topic,
+    signalType: type,
+    severity: sev,
+    details,
+    anon
+  };
+  state.feedback.unshift(entry);
+  save(state);
+  audit("feedback_submitted", {anon, type, sev}, anon ? "anonymous" : "member");
+  toast("Submitted", anon ? "Anonymous feedback submitted." : "Named feedback submitted.", type==="positive" ? "good" : "warn");
+  go("feedback");
+}
+
+function feedbackTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Date</th><th>Topic</th><th>Type</th><th>Severity</th><th>Source</th><th>Details</th><th>Actions</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+
+  for(const f of state.feedback.slice(0,80)){
+    const s = f.signalType==="positive" ? "good" : (f.severity>=4 || f.signalType==="risk") ? "bad" : "warn";
+    const src = f.anon ? "Anonymous" :
+      (f.memberIdOrAnon && state.members.some(m=>m.id===f.memberIdOrAnon)) ?
+        state.members.find(m=>m.id===f.memberIdOrAnon).name : "Named";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(fmtDate(f.dateISO))}</td>
+      <td><b>${escapeHtml(f.topic)}</b></td>
+      <td>${escapeHtml(f.signalType)}</td>
+      <td>${escapeHtml(String(f.severity))}</td>
+      <td>${escapeHtml(src)}</td>
+      <td class="muted">${escapeHtml(f.details)}</td>
+      <td>
+        <button class="btn" onclick="convertToCase('${f.id}')">Convert → Case</button>
+        <button class="btn danger" onclick="deleteFeedback('${f.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  if(state.feedback.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="7" class="muted">No feedback yet.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+
+function convertToCase(feedbackId){
+  const f = state.feedback.find(x=>x.id===feedbackId);
+  if(!f){ return; }
+  // Create a case with empty parties, because anonymous may not specify.
+  state.conflicts.unshift({
+    id: uid("x"),
+    dateISO: nowISO(),
+    partyA: "",
+    partyB: "",
+    issue: `From feedback: ${f.topic}\n\nDetails:\n${f.details}`,
+    stage: "2_facts",
+    status: "open",
+    agreement: "Facilitator to verify facts and propose remedy."
+  });
+  save(state);
+  audit("feedback_converted_to_case", {feedbackId}, "facilitator");
+  toast("Converted", "Feedback converted to a repair case. Assign parties in the case description.", "warn");
+  go("conflict");
+}
+
+function deleteFeedback(id){
+  state.feedback = state.feedback.filter(x=>x.id!==id);
+  save(state);
+  audit("feedback_deleted", {id}, "facilitator");
+  toast("Deleted", "Feedback removed.", "warn");
+  go("feedback");
+}
+
+/* -------------------------
+   Page: Tools / Export / Audit
+-------------------------- */
+function renderTools(root){
+  root.appendChild(el("div",{class:"grid"},[
+    el("div",{class:"card"},[
+      el("h3",{html:"Export / Import (portability prevents power struggles)"}),
+      el("p",{html:"Exporting the full record is a trust feature: nobody can hold the data hostage."}),
+      el("div",{class:"inline", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", onclick:exportData, html:"Export JSON"}),
+        el("button",{class:"btn", onclick:importData, html:"Import JSON"}),
+        el("button",{class:"btn", onclick:runIntegrityCheck, html:"Integrity Check"})
+      ]),
+      el("div",{class:"hint", html:
+        `<b>Trust method:</b> “data freedom.”
+         In mistrust environments, people fear hidden control. Portability neutralizes that fear.`})
+    ]),
+    el("div",{class:"card"},[
+      el("h3",{html:"Audit Trail (who did what, when)"}),
+      el("p",{html:"This demo uses a simple hash. In production, use tamper-evident logging (append-only storage)."}),
+      auditTable()
+    ])
+  ]));
+
+  if(state._lastIntegrityIssues?.length){
+    root.appendChild(el("div",{class:"card", style:"margin-top:14px"},[
+      el("h3",{html:"Last Integrity Issues"}),
+      el("p",{class:"muted", html:"Review and correct these entries. Then re-run Integrity Check."}),
+      el("div",{class:"card", style:"padding:12px;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.25)"},[
+        el("div",{class:"mono small", html: escapeHtml(state._lastIntegrityIssues.join("\n"))})
+      ])
+    ]));
+  }
+}
+
+function auditTable(){
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Date</th><th>Actor</th><th>Action</th><th>Hash</th>
+    </tr></thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+  for(const a of state.audit.slice(0,80)){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(fmtDate(a.dateISO))}</td>
+      <td>${escapeHtml(a.actor)}</td>
+      <td><b>${escapeHtml(a.action)}</b></td>
+      <td class="mono muted">${escapeHtml(a.detailsHash)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+  if(state.audit.length===0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="4" class="muted">No audit entries yet.</td>`;
+    tbody.appendChild(tr);
+  }
+  return table;
+}
+
+/* -------------------------
+   Export / Import / Reset
+-------------------------- */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "trust_unity_rosca_export.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast("Exported", "JSON export downloaded.", "good");
+  audit("exported_json", {bytes: blob.size}, "admin");
+}
+
+function importData(){
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "application/json";
+  inp.onchange = async () => {
+    const file = inp.files?.[0];
+    if(!file) return;
+    const txt = await file.text();
+    try{
+      const obj = JSON.parse(txt);
+      state = mergeDefaults(obj, DEFAULT);
+      save(state);
+      audit("imported_json", {bytes: txt.length}, "admin");
+      toast("Imported", "Data imported successfully.", "good");
+      go(currentPage);
+    } catch(e){
+      toast("Import Failed", "That file is not valid JSON for this app.", "bad");
+    }
+  };
+  inp.click();
+}
+
+function resetDemo(){
+  if(!confirm("Reset all demo data stored in this browser?")) return;
+  state = structuredClone(DEFAULT);
+  save(state);
+  toast("Reset", "Demo data reset.", "warn");
+  go("welcome");
+}
+
+/* -------------------------
+   Demo seed
+-------------------------- */
+function seedDemo(){
+  if(state.members.length || state.contributions.length || state.decisions.length){
+    if(!confirm("Load demo data (this will replace current stored data in this browser)?")) return;
+  }
+  state = structuredClone(DEFAULT);
+  state.org.name = "Unity Savings Circle (USA)";
+  const m1 = {id:uid("m"), name:"Aisha J.", role:"facilitator", joinedAt:nowISO(), verifiedLevel:2, phone:"", email:"", notes:"Prefers clarity in payouts."};
+  const m2 = {id:uid("m"), name:"Malik R.", role:"treasurer", joinedAt:nowISO(), verifiedLevel:3, phone:"", email:"", notes:"Strong record-keeper."};
+  const m3 = {id:uid("m"), name:"Sana K.", role:"auditor", joinedAt:nowISO(), verifiedLevel:2, phone:"", email:"", notes:"Wants double confirmations."};
+  const m4 = {id:uid("m"), name:"Jamal T.", role:"member", joinedAt:nowISO(), verifiedLevel:1, phone:"", email:"", notes:"New to ROSCA."};
+  state.members = [m1,m2,m3,m4];
+  state.org.riskDisclosureAcceptedBy = [m1.id,m2.id,m3.id];
+
+  state.documents.charter = "Demo charter loaded. Edit this to match your group’s values and rules.";
+  state.documents.rolesPolicy = "Treasurer and auditor roles rotate every 2 cycles. Facilitator rotates monthly.";
+  state.documents.sanctionsPolicy = "Grace period: 72 hours with pre-notification. Late fee policy decided by consent.";
+  state.documents.disputeProtocol = "Pause → Facts → Mediation → Agreement → Follow-up.";
+  state.documents.privacyPolicy = "Anonymous feedback allowed. No retaliation. Group summary shared monthly.";
+
+  state.decisions = [{
+    id:uid("d"),
+    dateISO:nowISO(),
+    title:"Double-confirmation required for money entries",
+    proposalText:"All contributions must be confirmed by Treasurer + rotating Auditor in the notes field.",
+    decisionType:"finance",
+    consentStatus:"approved",
+    notes:"No objections. Effective immediately."
+  }];
+
+  for(let cycle=1; cycle<=6; cycle++){
+    for(const m of state.members){
+      const status = (m.name==="Jamal T." && cycle===3) ? "late" : "completed";
+      state.contributions.push({
+        id:uid("c"),
+        memberId:m.id,
+        cycle:String(cycle),
+        amount: state.org.contributionAmount,
+        dateISO: new Date(Date.now() - (7*24*3600*1000*(7-cycle))).toISOString(),
+        method:"zelle",
+        receiptNote: "Confirmed by Treasurer + Auditor",
+        status
+      });
+    }
+  }
+
+  state.checkins = [
+    {id:uid("chk"), dateISO:nowISO(), memberId:m1.id, kind:"meeting", score:9, notes:"Held calm meeting; ensured objections were logged."},
+    {id:uid("chk"), dateISO:nowISO(), memberId:m2.id, kind:"service", score:8, notes:"Updated ledger and summarized pending items."},
+    {id:uid("chk"), dateISO:nowISO(), memberId:m3.id, kind:"repair", score:7, notes:"Facilitated a small misunderstanding and documented agreement."}
+  ];
+
+  state.feedback = [{
+    id:uid("fb"),
+    dateISO:nowISO(),
+    memberIdOrAnon:"anonymous",
+    topic:"Pending entries cause anxiety",
+    signalType:"idea",
+    severity:2,
+    details:"Keep pending items under 7 days; post a brief status update each meeting.",
+    anon:true
+  }];
+
+  state.audit = [];
+  save(state);
+  audit("demo_seeded", {members: state.members.length}, "system");
+  toast("Demo Loaded", "Demo data loaded successfully.", "good");
+  go("welcome");
+}
+
+/* -------------------------
+   Help modal (lightweight)
+-------------------------- */
+function openHelp(){
+  const v = document.getElementById("view");
+  const box = document.createElement("div");
+  box.className = "card";
+  box.innerHTML = `
+    <h3>Quick Start — Trust & Unity ROSCA</h3>
+    <p class="muted">
+      This app is built for groups with a history of mistrust. It reduces ambiguity and prevents factions by making money facts,
+      agreements, and repair steps visible and consistent.
+    </p>
+
+    <div class="hr"></div>
+
+    <div class="twoCol">
+      <div class="card" style="padding:12px">
+        <b>Step 1 — Onboard</b>
+        <div class="muted small" style="margin-top:6px;line-height:1.5">
+          Add members, set roles, record verification levels, and record commitment acceptance.
+          Rotate roles to reduce fear of hidden control.
+        </div>
+      </div>
+      <div class="card" style="padding:12px">
+        <b>Step 2 — Charter</b>
+        <div class="muted small" style="margin-top:6px;line-height:1.5">
+          Generate a template, customize it, and save it. The Charter is your “one source of truth.”
+        </div>
+      </div>
+    </div>
+
+    <div class="twoCol">
+      <div class="card" style="padding:12px">
+        <b>Step 3 — Decision Log</b>
+        <div class="muted small" style="margin-top:6px;line-height:1.5">
+          Every change must be logged. Use “consent-based decisioning” and record objections and resolutions.
+        </div>
+      </div>
+      <div class="card" style="padding:12px">
+        <b>Step 4 — Transparent Ledger</b>
+        <div class="muted small" style="margin-top:6px;line-height:1.5">
+          Record contributions with method, status, and receipt note. Money fog creates rumors; clarity creates peace.
+        </div>
+      </div>
+    </div>
+
+    <div class="twoCol">
+      <div class="card" style="padding:12px">
+        <b>Step 5 — Trust Dashboard</b>
+        <div class="muted small" style="margin-top:6px;line-height:1.5">
+          Trust is measured by signals: payments, participation, transparency, and peer confirmations.
+          Adjust weights to match your culture.
+        </div>
+      </div>
+      <div class="card" style="padding:12px">
+        <b>Step 6 — Repair & Feedback</b>
+        <div class="muted small" style="margin-top:6px;line-height:1.5">
+          Use the structured conflict protocol. Enable anonymous feedback to surface issues early and safely.
+        </div>
+      </div>
+    </div>
+
+    <div class="hint">
+      <b>Production readiness notes:</b>
+      Add role-based permissions, secure authentication, KYC/verification services, append-only audit logging,
+      and encrypted storage. This HTML demo is designed to run smoothly without “Wi-Fi excuses.”
+    </div>
+
+    <div class="inline" style="margin-top:10px">
+      <button class="btn primary" onclick="go('onboarding')">Start Onboarding</button>
+      <button class="btn" onclick="go('charter')">Open Charter</button>
+      <button class="btn" onclick="go('ledger')">Open Ledger</button>
+    </div>
+  `;
+  v.prepend(box);
+  toast("Help", "Quick Start opened at the top of the page.", "good");
+  audit("help_opened", {page: currentPage}, "system");
+}
+
+/* -------------------------
+   Mobile drawer wiring
+-------------------------- */
+const drawer = document.getElementById("drawer");
+const overlay = document.getElementById("drawerOverlay");
+document.getElementById("openDrawer").addEventListener("click", ()=>openDrawer());
+overlay.addEventListener("click", ()=>closeDrawer());
+
+function openDrawer(){
+  overlay.style.display = "block";
+  drawer.style.display = "block";
+}
+function closeDrawer(){
+  overlay.style.display = "none";
+  drawer.style.display = "none";
+}
+
+/* -------------------------
+   Boot
+-------------------------- */
+function init(){
+  mountNav();
+  go("welcome");
+}
+init();
+
+/* -------------------------
+   Tiny safety: escape innerHTML usage
+-------------------------- */
+(function patch(){
+  // already using escapeHtml where needed, keep as reminder
+})();
+</script>
+</body>
+</html>
